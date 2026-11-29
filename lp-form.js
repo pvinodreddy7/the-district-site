@@ -1,0 +1,74 @@
+/* Landing-page lead form + mobile call/WhatsApp bar for The District by Navilu guide pages.
+   Posts to /api/lead (TeleCRM) with form "enquiry", the page path and the campaign source,
+   then fires the same generate_lead / Lead events as the home page. */
+(function () {
+  var API = "/api/lead";
+  function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { return null; } }
+  // Remember where the visitor came from (utm tags, gclid, fbclid or referrer), same key as the home page.
+  (function () {
+    var q = new URLSearchParams(location.search), t = [];
+    ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid"].forEach(function (k) {
+      if (q.get(k)) t.push(k.replace("utm_", "") + "=" + q.get(k));
+    });
+    if (!t.length && document.referrer && document.referrer.indexOf(location.host) < 0) t.push("referrer=" + document.referrer.split("/")[2]);
+    if (t.length && !ss("tdCamp")) ss("tdCamp", t.join(", "));
+  })();
+
+  function phoneOk(p) {
+    var d = (p || "").replace(/\D/g, "");
+    if (d.length === 12 && d.indexOf("91") === 0) d = d.slice(2);
+    if (d.length === 11 && d[0] === "0") d = d.slice(1);
+    return (d.length === 10 && /^[6-9]/.test(d)) || (/^\+/.test((p || "").trim()) && d.length >= 8);
+  }
+  function leadEvent(name) {
+    try { if (window.gtag) gtag("event", "generate_lead", { form_name: name }); } catch (e) {}
+    try { if (window.fbq) fbq("track", "Lead", { content_name: name }); } catch (e) {}
+  }
+
+  document.querySelectorAll("form.lpform").forEach(function (f) {
+    var err = f.querySelector(".lperr"), btn = f.querySelector("button[type=submit]");
+    f.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var name = f.elements.name.value, phone = f.elements.phone.value, ok = f.elements.ok.checked, m = "";
+      if (name.trim().length < 2) m = "Please enter your name.";
+      else if (!phoneOk(phone)) m = "Please enter a valid 10-digit mobile number.";
+      else if (!ok) m = "Please tick the box so we can contact you.";
+      err.textContent = m;
+      if (m) return;
+      btn.disabled = true; btn.textContent = "Sending...";
+      var data = {
+        form: "enquiry", name: name, phone: phone, consent: true,
+        website: f.elements.website.value,
+        need: f.getAttribute("data-need") || "",
+        page: location.pathname,
+        campaign: ss("tdCamp") || ""
+      };
+      fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j._ok = r.ok; return j; }); })
+        .then(function (j) {
+          if (j._ok && j.ok) {
+            leadEvent("lp:" + location.pathname.replace(/^\//, ""));
+            f.innerHTML = '<p class="lpdone"><strong>Thank you, ' + name.trim().split(" ")[0].replace(/[<>&"]/g, "") +
+              '.</strong> Our team will call you shortly from +91 99161 47779. Want it faster? <a href="https://wa.me/919916147779?text=' +
+              encodeURIComponent("Hi, I just enquired on your website about The District by Navilu.") + '">Message us on WhatsApp</a>.</p>';
+          } else {
+            err.textContent = j.error && j.error.length > 6 ? j.error : "Something went wrong. Please call +91 99161 47779.";
+            btn.disabled = false; btn.textContent = btn.getAttribute("data-label");
+          }
+        })
+        .catch(function () {
+          err.textContent = "No connection. Please try again or call +91 99161 47779.";
+          btn.disabled = false; btn.textContent = btn.getAttribute("data-label");
+        });
+    });
+  });
+
+  // Count taps on the call and WhatsApp buttons as contact events.
+  document.querySelectorAll("[data-contact]").forEach(function (a) {
+    a.addEventListener("click", function () {
+      var k = a.getAttribute("data-contact");
+      try { if (window.gtag) gtag("event", k === "call" ? "click_to_call" : "click_whatsapp", { page: location.pathname }); } catch (e) {}
+      try { if (window.fbq) fbq("track", "Contact", { content_name: k }); } catch (e) {}
+    });
+  });
+})();
