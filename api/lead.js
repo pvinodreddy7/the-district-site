@@ -1,5 +1,5 @@
 // Website lead capture for The District by Navilu -> TeleCRM (Sync API v2).
-// New phone: creates the lead with Lead Source = Website plus a "Website Enquiry" timeline entry.
+// New phone: creates the lead with Lead Source = Google, Meta Ads or Website (from the visit's utm/gclid tags) plus a "Website Enquiry" timeline entry.
 // Existing phone: leaves the lead's fields alone and only adds the timeline entry.
 // Env: TELECRM_SYNC_TOKEN (required), TELECRM_ENTERPRISE_ID, TELECRM_WEB_ACTION (numeric code of "Website Enquiry").
 
@@ -23,6 +23,18 @@ function normalisePhone(input) {
   if (d.length === 12 && d.startsWith('91')) return /^91[6-9]/.test(d) ? d : null;
   if ((plus || raw.replace(/\D/g, '').startsWith('00')) && d.length >= 8 && d.length <= 15) return d;
   return null;
+}
+// Lead Source for new leads, from the campaign string the page sends ("source=google, gclid=..." etc.).
+// Paid Google clicks (gclid/gbraid/wbraid or utm_source=google) -> "Google"; Meta clicks -> "Meta Ads";
+// everything else, including organic Google search, stays "Website".
+function sourceOf(camp) {
+  const c = String(camp || '').toLowerCase();
+  const src = (c.match(/(?:^|,\s*)source=([^,]+)/) || [])[1] || '';
+  const med = (c.match(/(?:^|,\s*)medium=([^,]+)/) || [])[1] || '';
+  if (/(?:^|,\s*)(gclid|gbraid|wbraid)=/.test(c)) return 'Google';
+  if (/^(google|adwords|googleads|google_ads)$/.test(src.trim()) && !/organic/.test(med)) return 'Google';
+  if (/(?:^|,\s*)fbclid=/.test(c) || /^(facebook|fb|instagram|ig|meta)$/.test(src.trim())) return 'Meta Ads';
+  return 'Website';
 }
 const clip = (v, n) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n) : '');
 
@@ -93,7 +105,7 @@ module.exports = async (req, res) => {
     const s = await tc('/lead/search?limit=1', { fields: { phone: variants } });
     let id = s.json && s.json.data && s.json.data[0] && s.json.data[0].id;
     if (!id) {
-      const r = await tc('/lead', { fields: { name, phone, lead_source_1: 'Website' }, actions });
+      const r = await tc('/lead', { fields: { name, phone, lead_source_1: sourceOf(camp) }, actions });
       if (r.status === 201 || r.status === 200) return res.status(200).json({ ok: true, created: true, verified });
       if (r.status !== 409) { console.error('telecrm create', r.status, JSON.stringify(r.json)); return res.status(502).json({ ok: false, error: 'crm' }); }
       const s2 = await tc('/lead/search?limit=1', { fields: { phone } });

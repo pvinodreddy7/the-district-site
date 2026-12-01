@@ -7,7 +7,7 @@
   // Remember where the visitor came from (utm tags, gclid, fbclid or referrer), same key as the home page.
   (function () {
     var q = new URLSearchParams(location.search), t = [];
-    ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid"].forEach(function (k) {
+    ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "gbraid", "wbraid", "fbclid"].forEach(function (k) {
       if (q.get(k)) t.push(k.replace("utm_", "") + "=" + q.get(k));
     });
     if (!t.length && document.referrer && document.referrer.indexOf(location.host) < 0) t.push("referrer=" + document.referrer.split("/")[2]);
