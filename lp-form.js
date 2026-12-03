@@ -4,14 +4,27 @@
 (function () {
   var API = "/api/lead";
   function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { return null; } }
-  // Remember where the visitor came from (utm tags, gclid, fbclid or referrer), same key as the home page.
+  // Remember where the visitor came from (utm tags incl. keyword, gclid/gbraid/wbraid, fbclid or referrer).
+  // This tab: sessionStorage "tdCamp" (same key as the home page). Return visits within 30 days:
+  // localStorage "tdCamp2", so an ad click that converts days later is still credited.
+  function camp() {
+    var c = ss("tdCamp"); if (c) return c;
+    try { var o = JSON.parse(localStorage.getItem("tdCamp2") || "null"); if (o && Date.now() - o.t < 2592e6) return o.v + ", returning visit"; } catch (e) {}
+    return "";
+  }
   (function () {
-    var q = new URLSearchParams(location.search), t = [];
-    ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "gbraid", "wbraid", "fbclid"].forEach(function (k) {
-      if (q.get(k)) t.push(k.replace("utm_", "") + "=" + q.get(k));
+    var q = new URLSearchParams(location.search), t = [], paid = false;
+    ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "gclid", "gbraid", "wbraid", "fbclid"].forEach(function (k) {
+      if (q.get(k)) { t.push(k.replace("utm_", "") + "=" + q.get(k).slice(0, 120)); if (/clid|braid|utm_source/.test(k)) paid = true; }
     });
     if (!t.length && document.referrer && document.referrer.indexOf(location.host) < 0) t.push("referrer=" + document.referrer.split("/")[2]);
-    if (t.length && !ss("tdCamp")) ss("tdCamp", t.join(", "));
+    if (!t.length) return;
+    var v = t.join(", ");
+    if (!ss("tdCamp") || paid) ss("tdCamp", v);
+    try {
+      var o = JSON.parse(localStorage.getItem("tdCamp2") || "null");
+      if (!o || paid || Date.now() - o.t > 2592e6) localStorage.setItem("tdCamp2", JSON.stringify({ v: v, t: Date.now() }));
+    } catch (e) {}
   })();
 
   function phoneOk(p) {
@@ -41,7 +54,7 @@
         website: f.elements.website.value,
         need: f.getAttribute("data-need") || "",
         page: location.pathname,
-        campaign: ss("tdCamp") || ""
+        campaign: camp()
       };
       fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) })
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j._ok = r.ok; return j; }); })
