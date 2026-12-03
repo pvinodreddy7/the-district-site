@@ -26,6 +26,26 @@ function normalisePhone(input) {
 }
 const clip = (v, n) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n) : '');
 
+// Turns the browser's "source=google, medium=cpc, term=..., gclid=..." string into plain words for the sales team.
+function describeSource(c) {
+  if (!c) return 'Direct visit (no ad or link recorded)';
+  const kv = {};
+  c.split(/,\s*/).forEach((p) => { const i = p.indexOf('='); if (i > 0) kv[p.slice(0, i).trim()] = p.slice(i + 1).trim(); });
+  const back = /returning visit/.test(c) ? ', came back later' : '';
+  const s = (kv.source || '').toLowerCase(), m = (kv.medium || '').toLowerCase(), ref = (kv.referrer || '').toLowerCase();
+  let out;
+  if (kv.gclid || (s === 'google' && /cpc|paid|ppc/.test(m))) out = 'Google Ads' + (kv.term ? `, keyword "${kv.term}"` : '');
+  else if (kv.fbclid || /facebook|instagram|meta|^fb$|^ig$/.test(s)) out = 'Meta Ads' + (kv.campaign ? `, ${kv.campaign}` : '');
+  else if (s === 'google' && kv.campaign === 'gbp') out = 'Google Maps / Business Profile';
+  else if (s) out = `${kv.source}${m ? ' / ' + kv.medium : ''}${kv.campaign ? ', ' + kv.campaign : ''}`;
+  else if (/google\./.test(ref)) out = 'Google search (organic)';
+  else if (/instagram/.test(ref)) out = 'Instagram';
+  else if (/facebook|fb\.com/.test(ref)) out = 'Facebook';
+  else if (ref) out = `Link from ${ref}`;
+  else out = 'Unknown';
+  return out + back;
+}
+
 async function tc(path, body, method = 'POST') {
   const r = await fetch(`${BASE}/enterprise/${ENT}${path}`, {
     method,
@@ -75,7 +95,8 @@ module.exports = async (req, res) => {
   let date = '';
   if (/^\d{4}-\d{2}-\d{2}$/.test(b.date || '')) date = b.date.split('-').reverse().join('/') + ' 10:00:00';
 
-  const noteParts = [`${FORMS[form]} on the website.`, verified ? 'Phone verified by WhatsApp OTP.' : 'Phone not OTP verified.'];
+  const src = describeSource(camp);
+  const noteParts = [`Source: ${src}.`, `${FORMS[form]} on the website.`, verified ? 'Phone verified by WhatsApp OTP.' : 'Phone not OTP verified.'];
   if (msg) noteParts.push(`Message: ${msg}`);
   if (b.page) noteParts.push(`Page: ${clip(b.page, 200)}`);
   const af = { notes: noteParts.join(' ') };

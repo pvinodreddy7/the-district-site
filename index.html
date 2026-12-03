@@ -1372,12 +1372,14 @@ applyFilters();renderPanel();calc();enquiry();
  function $(id){return document.getElementById(id)}
  function ss(k,v){try{if(v===undefined)return sessionStorage.getItem(k);sessionStorage.setItem(k,v)}catch(e){return null}}
  function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
- (function(){var q=new URLSearchParams(location.search),t=[];["utm_source","utm_medium","utm_campaign","utm_content","gclid","fbclid"].forEach(function(k){if(q.get(k))t.push(k.replace("utm_","")+"="+q.get(k))});
+ function camp(){var c=ss("tdCamp");if(c)return c;try{var o=JSON.parse(localStorage.getItem("tdCamp2")||"null");if(o&&Date.now()-o.t<2592e6)return o.v+", returning visit"}catch(e){}return ""}
+ (function(){var q=new URLSearchParams(location.search),t=[],paid=false;["utm_source","utm_medium","utm_campaign","utm_term","utm_content","gclid","fbclid"].forEach(function(k){if(q.get(k)){t.push(k.replace("utm_","")+"="+q.get(k).slice(0,120));if(k=="gclid"||k=="fbclid"||k=="utm_source")paid=true}});
   if(!t.length&&document.referrer&&document.referrer.indexOf(location.host)<0)t.push("referrer="+document.referrer.split("/")[2]);
-  if(t.length&&!ss("tdCamp"))ss("tdCamp",t.join(", "))})();
+  if(!t.length)return;var v=t.join(", ");if(!ss("tdCamp")||paid)ss("tdCamp",v);
+  try{var o=JSON.parse(localStorage.getItem("tdCamp2")||"null");if(!o||paid||Date.now()-o.t>2592e6)localStorage.setItem("tdCamp2",JSON.stringify({v:v,t:Date.now()}))}catch(e){}})();
  function phoneOk(p){var d=(p||"").replace(/\D/g,"");if(d.length===12&&d.indexOf("91")===0)d=d.slice(2);if(d.length===11&&d[0]==="0")d=d.slice(1);return (d.length===10&&/^[6-9]/.test(d))||(/^\+/.test(p.trim())&&d.length>=8)}
  function check(n,p,ok,err){var m="";if(n.trim().length<2)m="Please enter your name.";else if(!phoneOk(p))m="Please enter a valid mobile number.";else if(!ok)m="Please tick the box so we can contact you.";$(err).textContent=m;return !m}
- function send(data,keep){data.campaign=ss("tdCamp")||"";data.page=location.pathname+location.hash;data.consent=true;
+ function send(data,keep){data.campaign=camp();data.page=location.pathname+location.hash;data.consent=true;
   try{return fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data),keepalive:!!keep}).then(function(r){if(r.ok){ls(KEY,"1");if(window.tdLeadEvent)tdLeadEvent(data.form)}return r.ok}).catch(function(){return false})}catch(e){return Promise.resolve(false)}}
  var OTP_API=API.replace(/lead$/,"otp");
  function post(url,data){return fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)}).then(function(r){return r.json().catch(function(){return {}}).then(function(j){j._s=r.status;return j})}).catch(function(){return {_s:0}})}
@@ -1387,7 +1389,7 @@ applyFilters();renderPanel();calc();enquiry();
   function cool(){var n=30,rb=$(k+"Resend"),w=$(k+"Wait");rb.disabled=true;clearInterval(st.timer);
    st.timer=setInterval(function(){n--;w.textContent=n>0?" in "+n+"s":"";if(n<=0){clearInterval(st.timer);rb.disabled=false}},1000);w.textContent=" in 30s"}
   function finish(extra){var d={form:form,name:$(k+"Name").value,phone:$(k+"Phone").value,website:($(k+"Web")||{}).value||""};for(var x in extra)d[x]=extra[x];
-   d.campaign=ss("tdCamp")||"";d.page=location.pathname+location.hash;d.consent=true;return post(API,d)}
+   d.campaign=camp();d.page=location.pathname+location.hash;d.consent=true;return post(API,d)}
   function ok(){ls(KEY,"1");busy(false,label);onOk()}
   function sendCode(){busy(true,"Sending code to WhatsApp…");
    post(OTP_API,{phone:$(k+"Phone").value,name:$(k+"Name").value,website:($(k+"Web")||{}).value||""}).then(function(j){
