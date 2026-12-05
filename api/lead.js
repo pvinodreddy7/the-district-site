@@ -26,14 +26,18 @@ function normalisePhone(input) {
 }
 // Lead Source for new leads, from the campaign string the page sends ("source=google, gclid=..." etc.).
 // Paid Google clicks (gclid/gbraid/wbraid or utm_source=google) -> "Google"; Meta clicks -> "Meta Ads";
-// everything else, including organic Google search, stays "Website".
+// organic Google search and the Business Profile -> "Google Organic"; everything else stays "Website".
 function sourceOf(camp) {
   const c = String(camp || '').toLowerCase();
   const src = (c.match(/(?:^|,\s*)source=([^,]+)/) || [])[1] || '';
   const med = (c.match(/(?:^|,\s*)medium=([^,]+)/) || [])[1] || '';
   if (/(?:^|,\s*)(gclid|gbraid|wbraid)=/.test(c)) return 'Google';
-  if (/^(google|adwords|googleads|google_ads)$/.test(src.trim()) && !/organic/.test(med)) return 'Google';
+  const gbp = /(?:^|,\s*)campaign=gbp(?:,|$)/.test(c);
+  if (/^(google|adwords|googleads|google_ads)$/.test(src.trim()) && !/organic/.test(med) && !gbp) return 'Google';
   if (/(?:^|,\s*)fbclid=/.test(c) || /^(facebook|fb|instagram|ig|meta)$/.test(src.trim())) return 'Meta Ads';
+  // Unpaid Google: organic search (google.* referrer, incl. the Android Google app) or the Business Profile link.
+  const ref = (c.match(/(?:^|,\s*)referrer=([^,]+)/) || [])[1] || '';
+  if ((!src && /^(www\.)?google\.|^com\.google\.android\.googlequicksearchbox/.test(ref.trim())) || /^google$/.test(src.trim())) return 'Google Organic';
   return 'Website';
 }
 // Plain-words source for the sales team, from "source=google, medium=cpc, term=..., gclid=..." etc.
