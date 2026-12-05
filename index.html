@@ -970,11 +970,6 @@ window.tdLeadEvent=function(form){try{if(c.ga)gtag("event","generate_lead",{form
           <div class="field" style="margin-top:0"><label for="qNeed">I would like</label>
             <select id="qNeed"><option>a site visit</option><option>the cost sheet</option><option>a call back</option><option>help with a loan</option></select></div>
         </div>
-        <div class="two">
-          <div class="field"><label for="qPlot">Plot of interest</label><input type="text" id="qPlot" placeholder="For example 47"></div>
-          <div class="field"><label for="qDate">Preferred visit date</label><input type="date" id="qDate"></div>
-        </div>
-        <div class="field"><label for="qMsg">Anything else</label><textarea id="qMsg" rows="3"></textarea></div>
         <div class="field"><label for="qPhone">Your mobile number</label><input type="tel" id="qPhone" autocomplete="tel" inputmode="tel" placeholder="10-digit mobile"></div>
         <label class="consent"><input type="checkbox" id="qOk"> I agree to be contacted by The District by Navilu about this project by phone, WhatsApp or email, as set out in the <a href="/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="/terms" target="_blank" rel="noopener">Terms</a>.</label>
         <p class="lerr" id="qErr" role="alert"></p>
@@ -1241,11 +1236,11 @@ cPlot.addEventListener("change",function(){cArea.value=byN[cPlot.value].a;calc()
 
 /* enquiry to WhatsApp */
 function enquiry(){
-  var name=$("qName").value.trim(),plot=$("qPlot").value.trim(),date=$("qDate").value,msg=$("qMsg").value.trim();
-  var t="Hi, "+(name?"this is "+name+". ":"")+"I would like "+$("qNeed").value+" for The District by Navilu."+(plot?" Plot of interest: "+plot+".":"")+(date?" Preferred visit date: "+date.split("-").reverse().join("-")+".":"")+(msg?" "+msg:"");
+  var name=$("qName").value.trim();
+  var t="Hi, "+(name?"this is "+name+". ":"")+"I would like "+$("qNeed").value+" for The District by Navilu.";
   $("qSend").href=waLink(t);
 }
-["qName","qNeed","qPlot","qDate","qMsg"].forEach(function(id){$(id).addEventListener("input",enquiry)});
+["qName","qNeed"].forEach(function(id){$(id).addEventListener("input",enquiry)});
 
 /* Google Maps embed: loads when the page is served on its own domain; inside a preview frame the link card stays */
 (function(){var framed=true;try{framed=window.self!==window.top}catch(e){framed=true}
@@ -1270,9 +1265,6 @@ applyFilters();renderPanel();calc();enquiry();
     <div class="field"><label for="wPhone">Your mobile number</label><input type="tel" id="wPhone" autocomplete="tel" inputmode="tel" placeholder="10-digit mobile"></div>
     <div class="field"><label for="wNeed">I would like</label>
       <select id="wNeed"><option>a site visit</option><option>the cost sheet</option><option>a call back</option><option>help with a loan</option></select></div>
-    <div class="field"><label for="wPlot">Plot of interest</label><input type="text" id="wPlot" placeholder="For example 47"></div>
-    <div class="field"><label for="wDate">Preferred visit date</label><input type="date" id="wDate"></div>
-    <div class="field"><label for="wMsg">Anything else</label><textarea id="wMsg" rows="3"></textarea></div>
     <label class="consent"><input type="checkbox" id="wOk"> I agree to be contacted by The District by Navilu about this project by phone, WhatsApp or email, as set out in the <a href="/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="/terms" target="_blank" rel="noopener">Terms</a>.</label>
     <p class="lerr" id="wErr" role="alert"></p>
     <a class="btn" id="wSend" style="width:100%;margin-top:18px" target="_blank" rel="noopener" href="#">Send on WhatsApp</a>
@@ -1305,10 +1297,10 @@ applyFilters();renderPanel();calc();enquiry();
 <script>
 (function(){var m=document.getElementById("waModal"),f=document.getElementById("waFab"),last=null;
  function v(id){return document.getElementById(id).value.trim()}
- function msg(){var n=v("wName"),p=v("wPlot"),d=document.getElementById("wDate").value,x=v("wMsg");
-  var t="Hi, "+(n?"this is "+n+". ":"")+"I would like "+document.getElementById("wNeed").value+" for The District by Navilu."+(p?" Plot of interest: "+p+".":"")+(d?" Preferred visit date: "+d.split("-").reverse().join("-")+".":"")+(x?" "+x:"");
+ function msg(){var n=v("wName");
+  var t="Hi, "+(n?"this is "+n+". ":"")+"I would like "+document.getElementById("wNeed").value+" for The District by Navilu.";
   document.getElementById("wSend").href="https://wa.me/919916147779?text="+encodeURIComponent(t)}
- ["wName","wNeed","wPlot","wDate","wMsg"].forEach(function(id){document.getElementById(id).addEventListener("input",msg)});msg();
+ ["wName","wNeed"].forEach(function(id){document.getElementById(id).addEventListener("input",msg)});msg();
  function open(e){if(e)e.preventDefault();last=document.activeElement;m.hidden=false;document.body.style.overflow="hidden";f.classList.add("away");setTimeout(function(){document.getElementById("wName").focus()},30)}
  function close(){if(m.hidden)return;m.hidden=true;document.body.style.overflow="";f.classList.remove("away");if(last&&last.focus)last.focus()}
  f.addEventListener("click",open);
@@ -1430,7 +1422,7 @@ applyFilters();renderPanel();calc();enquiry();
  /* enquiry and WhatsApp forms: save the lead, then let WhatsApp open */
  function hook(btn,pre,form){$(btn).addEventListener("click",function(e){var n=$(pre+"Name").value,p=$(pre+"Phone").value;
   if(!check(n,p,$(pre+"Ok").checked,pre+"Err")){e.preventDefault();e.stopImmediatePropagation();return}
-  send({form:form,name:n,phone:p,need:$(pre+"Need").value,plot:$(pre+"Plot").value,date:$(pre+"Date").value,msg:$(pre+"Msg").value},true)},true)}
+  send({form:form,name:n,phone:p,need:$(pre+"Need").value},true)},true)}
  ["b","q","w"].forEach(function(k){["Name","Phone","Ok"].forEach(function(f){var el=$(k+f);if(el)el.addEventListener("input",function(){$(k+"Err").textContent=""})})});
  hook("qSend","q","enquiry");hook("wSend","w","whatsapp");
 })();
