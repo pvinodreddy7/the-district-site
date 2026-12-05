@@ -38,7 +38,7 @@ function sourceOf(camp) {
 }
 // Plain-words source for the sales team, from "source=google, medium=cpc, term=..., gclid=..." etc.
 function describeSource(c) {
-  if (!c) return 'Direct visit (no ad or link recorded)';
+  if (!c) return 'No source recorded: typed address, bookmark, or an app or browser that hid the link';
   const kv = {};
   c.split(/,\s*/).forEach((p) => { const i = p.indexOf('='); if (i > 0) kv[p.slice(0, i).trim()] = p.slice(i + 1).trim(); });
   const back = /returning visit/.test(c) ? ', came back later' : '';
