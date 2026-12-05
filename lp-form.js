@@ -46,6 +46,7 @@
   }
   function leadEvent(name) {
     try { if (window.gtag) gtag("event", "generate_lead", { form_name: name }); } catch (e) {}
+    try { if (window.gtag && window.TD_AW_LEAD) gtag("event", "conversion", { send_to: window.TD_AW_LEAD, value: 1.0, currency: "INR" }); } catch (e) {}
     try { if (window.fbq) fbq("track", "Lead", { content_name: name }); } catch (e) {}
   }
 
