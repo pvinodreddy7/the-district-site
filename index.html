@@ -528,6 +528,7 @@ if(c.ga){var g=document.createElement("script"),m=c.ga.indexOf("GTM-")===0;g.asy
 if(c.meta){!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version="2.0";n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,"script","https://connect.facebook.net/en_US/fbevents.js");fbq("init",c.meta);fbq("track","PageView")}
 window.tdLeadEvent=function(form){try{if(c.ga)gtag("event","generate_lead",{form_name:form||"unknown"});if(c.meta&&window.fbq)fbq("track","Lead",{content_name:form||"unknown"})}catch(e){}}})(window.TD_TRACK);
 </script>
+<script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
 <a class="skip" href="#top">Skip to content</a>
@@ -1377,6 +1378,8 @@ applyFilters();renderPanel();calc();enquiry();
   if(!t.length&&document.referrer&&document.referrer.indexOf(location.host)<0)t.push("referrer="+document.referrer.split("/")[2]);
   if(!t.length)return;var v=t.join(", ");if(!ss("tdCamp")||paid)ss("tdCamp",v);
   try{var o=JSON.parse(localStorage.getItem("tdCamp2")||"null");if(!o||paid||Date.now()-o.t>2592e6)localStorage.setItem("tdCamp2",JSON.stringify({v:v,t:Date.now()}))}catch(e){}})();
+ function fromGoogleAds(){return /gclid=|gbraid=|wbraid=|source=google, medium=cpc/.test(camp())}
+ document.addEventListener("click",function(ev){var a=ev.target.closest&&ev.target.closest('a[href*="wa.me/"]');if(!a||!fromGoogleAds())return;try{var u=new URL(a.href),t=u.searchParams.get("text")||"",tag="Hi, I saw The District on Google. ";if(t.indexOf(tag)!==0){u.searchParams.set("text",tag+t.replace(/^Hi,?\s*/i,""));a.href=u.toString()}}catch(e){}},true);
  function phoneOk(p){var d=(p||"").replace(/\D/g,"");if(d.length===12&&d.indexOf("91")===0)d=d.slice(2);if(d.length===11&&d[0]==="0")d=d.slice(1);return (d.length===10&&/^[6-9]/.test(d))||(/^\+/.test(p.trim())&&d.length>=8)}
  function check(n,p,ok,err){var m="";if(n.trim().length<2)m="Please enter your name.";else if(!phoneOk(p))m="Please enter a valid mobile number.";else if(!ok)m="Please tick the box so we can contact you.";$(err).textContent=m;return !m}
  function send(data,keep){data.campaign=camp();data.page=location.pathname+location.hash;data.consent=true;

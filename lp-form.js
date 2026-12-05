@@ -27,6 +27,17 @@
     } catch (e) {}
   })();
 
+  // Google Ads visitors: start any WhatsApp message with a tag so the team can tell these chats came from the ads.
+  function fromGoogleAds() { var c = camp(); return /gclid=|gbraid=|wbraid=|source=google, medium=cpc/.test(c); }
+  document.addEventListener("click", function (ev) {
+    var a = ev.target.closest && ev.target.closest('a[href*="wa.me/"]');
+    if (!a || !fromGoogleAds()) return;
+    try {
+      var u = new URL(a.href), t = u.searchParams.get("text") || "", tag = "Hi, I saw The District on Google. ";
+      if (t.indexOf(tag) !== 0) { u.searchParams.set("text", tag + t.replace(/^Hi,?\s*/i, "")); a.href = u.toString(); }
+    } catch (e) {}
+  }, true);
+
   function phoneOk(p) {
     var d = (p || "").replace(/\D/g, "");
     if (d.length === 12 && d.indexOf("91") === 0) d = d.slice(2);
