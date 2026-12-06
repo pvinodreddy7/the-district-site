@@ -1386,7 +1386,7 @@ applyFilters();renderPanel();calc();enquiry();
    st.timer=setInterval(function(){n--;w.textContent=n>0?" in "+n+"s":"";if(n<=0){clearInterval(st.timer);rb.disabled=false}},1000);w.textContent=" in 30s"}
   function finish(extra){var d={form:form,name:$(k+"Name").value,phone:$(k+"Phone").value,website:($(k+"Web")||{}).value||""};for(var x in extra)d[x]=extra[x];
    d.campaign=camp();d.page=location.pathname+location.hash;d.consent=true;return post(API,d)}
-  function ok(){ls(KEY,"1");busy(false,label);onOk()}
+  function ok(j){ls(KEY,"1");busy(false,label);if(j&&j._s===200&&j.ok!==false&&window.tdLeadEvent)tdLeadEvent(form);onOk()}
   function sendCode(){busy(true,"Sending code to WhatsApp…");
    post(OTP_API,{phone:$(k+"Phone").value,name:$(k+"Name").value,website:($(k+"Web")||{}).value||""}).then(function(j){
     if(j._s===200&&j.token){st.token=j.token;$(k+"OtpBox").hidden=false;$(k+"Name").readOnly=true;$(k+"Phone").readOnly=true;busy(false,"Verify and continue");cool();setTimeout(function(){$(k+"Otp").focus()},30);return}
@@ -1395,7 +1395,7 @@ applyFilters();renderPanel();calc();enquiry();
   f.addEventListener("submit",function(e){e.preventDefault();if(st.busy)return;
    if(!st.token){if(!check($(k+"Name").value,$(k+"Phone").value,$(k+"Ok").checked,k+"Err"))return;sendCode();return}
    var c=$(k+"Otp").value.replace(/\D/g,"");if(c.length!==6){$(k+"Err").textContent="Enter the 6-digit code from WhatsApp.";return}
-   busy(true,"Checking…");finish({otp:c,token:st.token}).then(function(j){if(j._s===400&&j.error==="otp"){busy(false,"Verify and continue");$(k+"Err").textContent=j.message||"That code does not match.";return}ok()})});
+   busy(true,"Checking…");finish({otp:c,token:st.token}).then(function(j){if(j._s===400&&j.error==="otp"){busy(false,"Verify and continue");$(k+"Err").textContent=j.message||"That code does not match.";return}ok(j)})});
   $(k+"Resend").addEventListener("click",function(){$(k+"Err").textContent="";sendCode()});
   $(k+"Change").addEventListener("click",function(){st.token=null;clearInterval(st.timer);$(k+"OtpBox").hidden=true;$(k+"Otp").value="";$(k+"Name").readOnly=false;$(k+"Phone").readOnly=false;busy(false,label);$(k+"Phone").focus()});
   $(k+"Otp").addEventListener("input",function(){$(k+"Err").textContent=""})}
